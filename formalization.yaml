@@ -32,7 +32,7 @@ sources:
       This origin declaration does not certify bibliographic priority.
   - title: "Exponential periods and preperiods in subtraction games"
     authors: ["Aniruth Ananthanarayanan"]
-    type: original-proof
+    type: "Lean formalization"
     id: "https://github.com/AniruthAnanth/subtraction-periods"
     relationship: background
     license: "Apache-2.0"
