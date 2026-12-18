@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Subtraction games simulate circular tapes"
+  description: >-
+    For every finite transition function on k control bits and k tape bits,
+    one fixed set of subtraction moves plus the varying move wn − D gives a
+    one-heap game whose outcomes encode the run of the machine on a circular
+    tape of n cells, for every n ≥ 2. Every eventual period of the game is w
+    times an eventual period of the run, and every eventual period of the run
+    gives one of the game.
+  authors:
+    - "Aniruth Ananthanarayanan"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Aniruth Ananthanarayanan"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["91A46", "68Q45"]
+
+sources:
+  - title: "Subtraction games simulate circular tapes"
+    authors: ["Aniruth Ananthanarayanan"]
+    type: original-proof
+    location: "Solution.lean and paper/circular-tapes.pdf in this repository"
+    relationship: other
+    license: "Apache-2.0"
+    note: >-
+      NOR-gate construction, slot placement and period transfer.
+      This origin declaration does not certify bibliographic priority.
+  - title: "Exponential periods and preperiods in subtraction games"
+    authors: ["Aniruth Ananthanarayanan"]
+    type: original-proof
+    id: "https://github.com/AniruthAnanth/subtraction-periods"
+    relationship: background
+    license: "Apache-2.0"
+    note: "Companion project. The binary-counter construction motivates this general simulation. No code is shared."
+
+status:
+  scope: >-
+    One comparison, SubtractionMachine.simulate. It covers existence of the
+    run and of the outcome sequence, the readout of every bit, and both
+    directions of the period correspondence for every n ≥ 2. No bound on the
+    size of the fixed move set is claimed.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: agent
+      models: ["GPT-6"]
+      framework: "OpenAI Codex"
+      tool_setup: "Lean 4.37.0 with core tactics, Lake, Comparator and leanchecker."
+      prompting_notes: >-
+        Codex started this extension after finishing the companion project.
+        It wrote the gate logic, slot placement, fillers, wiring and the
+        game-equals-machine theorem before its credits ran out.
+    - method: agent
+      models: ["Claude Opus 5.5"]
+      framework: "Claude Code"
+      tool_setup: "Lean 4.37.0, Lake, Comparator and leanchecker. LaTeX for the paper."
+      prompting_notes: >-
+        Claude wrote Solution.lean, which proves the period correspondence and
+        assembles the theorem, then ran the checks and wrote the paper.
+  notes: >-
+    Aniruth Ananthanarayanan initiated the project and is the designated human
+    maintainer. The AI agents did the mathematics, formalization and writing.
+    No independent human validation is represented here.
+
+fidelity:
+  divergences: >-
+    The machine model uses equal numbers of control and tape bits, a head that
+    moves one cell per step around the tape, and an all-zero start. A machine
+    with fewer bits embeds by padding.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Local checks included the Lean kernel, leanchecker --fresh and Comparator
+    in paranoid mode with six kernel checkers. Comparator ran on macOS without
+    its inner Linux sandbox. These checks do not certify priority, independent
+    human review or Palomar acceptance.
+
+alignment:
+  namespace: "SubtractionMachine"
+  statements:
+    - source: "Theorem 1"
+      lean: "SubtractionMachine.simulate"
+      module: "Solution"
+      status: proved
+      note: "All four parts of Theorem 1 for every n ≥ 2, with one fixed move set."

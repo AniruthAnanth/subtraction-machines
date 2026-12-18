@@ -1,0 +1,12 @@
+name = "simulation"
+version = "1.0.0"
+defaultTargets = ["Challenge", "Solution"]
+
+[[lean_lib]]
+name = "Machine"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"

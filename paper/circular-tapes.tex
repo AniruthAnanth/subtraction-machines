@@ -1,0 +1,168 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+
+\title{Subtraction games simulate circular tapes}
+\author{Aniruth Ananthanarayanan}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Every finite machine that reads and writes a circular tape can be simulated by a one-heap subtraction game.
+The game uses one fixed set of moves plus one move that grows with the tape length.
+The outcome sequence of the game spells out the machine's run.
+The eventual periods of the game are exactly the block width times the eventual periods of the machine.
+The result is proved in Lean.
+\end{abstract}
+
+\section{Setup}
+Let $S$ be a finite set of positive integers.
+Let $L(x)=1$ if heap $x$ is a loss for the player to move in the subtraction game with moves $S$.
+For every $x\ge 0$,
+\begin{equation}\label{eq:rule}
+L(x)=1 \iff L(x-s)=0 \text{ for every } s\in S \text{ with } s\le x.
+\end{equation}
+A repeat $(b,d)$ of a sequence means $d>0$ and value $x+d$ equals value $x$ for all $x\ge b$.
+
+A machine has $k$ control bits and $k$ tape bits.
+Its transition is any function $F:\{0,1\}^{2k}\to\{0,1\}^{2k}$.
+The tape has $n\ge 2$ cells and the head moves one cell per step.
+The run of the machine is the sequence of words $T(0),T(1),\dots$ in $\{0,1\}^{2k}$.
+At step $t$ the machine reads the control half of $T(t-1)$ and the tape half of $T(t-n)$.
+A read before step 0 returns 0.
+Step $t$ writes $T(t)=F(\text{read}_t)$.
+So the tape half written at step $t$ is read again exactly $n$ steps later, one lap around the tape.
+
+\section{Result}
+\begin{theorem}\label{thm:main}
+Fix $k$ and $F$.
+There are a finite set $S$, a width $w$, a shift $0<D<w$ and distinct offsets $o_i<w$ such that every $s\in S$ has $0<s<w$.
+Let $n\ge 2$.
+Let $L$ be any outcome sequence of the moves $S\cup\{wn-D\}$ and $T$ any run of the machine.
+Then:
+\begin{enumerate}
+\item $wn-D>w$, and at least one run and one outcome sequence exist.
+\item $L(wt+o_i)=T(t)_i$ for every step $t$ and bit $i$.
+\item If $(b,d)$ is a repeat of $T$, then $(w(b+n),wd)$ is a repeat of $L$.
+\item If $(x,p)$ is a repeat of $L$, then $p=wd$ for some $d$ and $(\lceil x/w\rceil,d)$ is a repeat of $T$.
+\end{enumerate}
+\end{theorem}
+
+Parts 3 and 4 make the least eventual period of $L$ exactly $w$ times the least eventual period of $T$.
+The same $S$, $w$, $D$ and $o_i$ work for every tape length $n$.
+No bound on the size of $S$ is claimed.
+For example, an $n$-bit binary counter kept on the tape gives a run with period exponential in $n$.
+
+\section{Construction}
+A loss is a Boolean 1.
+By~\eqref{eq:rule}, heap $x$ is a loss exactly when no heap that reaches $x$ is a loss.
+So each heap computes the NOR of the heaps that reach it.
+Heaps come in blocks of $w$, and block $t$ holds step $t$ of the run.
+
+\paragraph{Gates.}
+For each bit $i$ there are four gates: $\mathrm{neg}_i$, $\mathrm{pos}_i$, $\mathrm{anti}_i$ and $\mathrm{out}_i$.
+For each word $r\in\{0,1\}^{2k}$ there is one gate $\mathrm{row}_r$.
+At step $t$, $\mathrm{neg}_i$ fires when the bit read at $i$ is 0.
+At step $t$, $\mathrm{pos}_i$ fires when the bit read at $i$ is 1.
+At step $t$, $\mathrm{row}_r$ fires when the word read is $r$.
+At step $t$, $\mathrm{anti}_i$ fires when $T(t)_i=0$, and $\mathrm{out}_i$ fires when $T(t)_i=1$.
+
+\paragraph{Wires.}
+Each wire goes from a source gate to a target gate after $d$ blocks.
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Wire & Delay $d$ & Condition\\
+\hline
+$\mathrm{out}_i\to\mathrm{neg}_i$ & 1 for control, $n$ for tape & always\\
+$\mathrm{neg}_i\to\mathrm{pos}_i$ & 0 & always\\
+$\mathrm{neg}_i\to\mathrm{row}_r$ & 0 & $r_i=1$\\
+$\mathrm{pos}_i\to\mathrm{row}_r$ & 0 & $r_i=0$\\
+$\mathrm{row}_r\to\mathrm{anti}_i$ & 0 & $F(r)_i=1$\\
+$\mathrm{anti}_i\to\mathrm{out}_i$ & 0 & always\\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{lemma}\label{lem:nor}
+For every step $t$ and gate $g$, $g$ fires at step $t$ exactly when no source of a wire into $g$ with delay $d$ fires at step $t-d$.
+\end{lemma}
+\begin{proof}
+$\mathrm{neg}_i$ fires exactly when the bit $\mathrm{out}_i$ wrote one delay earlier is 0.
+$\mathrm{pos}_i$ is the NOR of $\mathrm{neg}_i$ alone.
+$\mathrm{row}_r$ fires exactly when no input disagrees with $r$.
+$\mathrm{anti}_i$ fires exactly when no row with $F(r)_i=1$ matches the word read.
+$\mathrm{out}_i$ is the NOR of $\mathrm{anti}_i$ alone.
+\end{proof}
+
+\paragraph{Slots.}
+Gate $g$ sits at offset $\mathrm{slot}(g)$ in every block.
+Order the gates in five levels: neg, pos, row, anti, out.
+Give the gates distinct ranks $f(g)$ that increase with level.
+Let $H$ be a power of 2 larger than $2^{f(g)+1}$ for every $g$.
+For a tape bit $i$ put $\mathrm{slot}(\mathrm{out}_i)=24(2^{f(\mathrm{neg}_i)}+H)+10$.
+For every other gate put $\mathrm{slot}(g)=24\cdot 2^{f(g)}+10$.
+Put $w=96H$ and $D=24H$.
+Every slot is $10 \bmod 24$, and every slot is below $w/2$.
+The tape wire $\mathrm{out}_i\to\mathrm{neg}_i$ has $\mathrm{slot}(\mathrm{out}_i)-\mathrm{slot}(\mathrm{neg}_i)=D$.
+
+\paragraph{Moves.}
+A wire $u\to v$ with delay $d\in\{0,1\}$ becomes the fixed move $wd+\mathrm{slot}(v)-\mathrm{slot}(u)$.
+Delay-0 wires go up in level, and the only delay-1 wires go down, so every such move lies in $(0,w)$.
+Every tape wire uses the one varying move $wn-D$.
+The move $wn-D$ takes heap $wt+\mathrm{slot}(\mathrm{out}_i)$ to heap $w(t+n)+\mathrm{slot}(\mathrm{neg}_i)$.
+Powers of 2 have distinct pairwise sums.
+So a fixed wire move links two slots only along its own wire.
+Only tape outputs carry the extra $24H$, so the move $wn-D$ links only tape wires.
+
+\paragraph{Fillers.}
+Offsets 0, 1 and 4 of every block are permanent losses.
+A filler is a positive move below $w$ that never links two reserved offsets, even across a block edge.
+A move is a filler when its residue mod 24 avoids 0, 1, 3, 4, 6, 9, 10, 14, 15, 18, 20, 21 and 23.
+Every offset that is not reserved is reached from 0, 1 or 4 by a filler.
+Targets with residue 0, 1, 4 or 10 mod 24 need a separate check, which Lean does directly.
+$S$ is the set of all wire moves and all fillers.
+
+\section{Proof of Theorem~\ref{thm:main}}
+\paragraph{Simulation.}
+Put $L(wt+i)=1$ exactly when $i\in\{0,1,4\}$ or $i=\mathrm{slot}(g)$ for a gate $g$ firing at step $t$.
+A move between two reserved offsets is exactly a wire, by the slot argument.
+A loss at a reserved offset has no losing predecessor, by Lemma~\ref{lem:nor}.
+A gate offset whose gate does not fire has a firing source, by Lemma~\ref{lem:nor}.
+An unreserved offset is reached by a filler from a marker.
+So this $L$ satisfies~\eqref{eq:rule}.
+Equation~\eqref{eq:rule} has one solution, so this $L$ is the outcome sequence.
+Part 2 follows with $o_i=\mathrm{slot}(\mathrm{out}_i)$.
+
+\paragraph{Machine period to game period.}
+Let $(b,d)$ be a repeat of $T$.
+For $t\ge b+n$ every read at step $t+d$ equals the read at step $t$, since each delay is at most $n$.
+So every gate fires at step $t+d$ exactly when it fires at step $t$.
+So $L(x+wd)=L(x)$ for every $x\ge w(b+n)$.
+
+\paragraph{Game period to machine period.}
+Let $(x,p)$ be a repeat of $L$.
+Every loss lies at an offset with residue 0, 1, 4 or 10 mod 24, and $w$ is a multiple of 24.
+The only loss at residue 0 inside a block is the marker at offset 0.
+Pick a block start $wt\ge x$.
+Heaps $wt$, $wt+1$ and $wt+4$ are losses, so $wt+p$, $wt+1+p$ and $wt+4+p$ are losses.
+The only residue $\rho$ with $\rho$, $\rho+1$ and $\rho+4$ all in $\{0,1,4,10\}$ mod 24 is $\rho=0$.
+So $p\equiv 0 \pmod{24}$, then heap $wt+p$ is offset 0 of its block, and $p=wd$ with $d>0$.
+For $t\ge\lceil x/w\rceil$ and each bit $i$, $T(t+d)_i=L(w(t+d)+o_i)=L(wt+o_i)=T(t)_i$.
+\qed
+
+\section{Verification}
+The file \texttt{Challenge.lean} states Theorem~\ref{thm:main} as \texttt{SubtractionMachine.simulate}.
+The file \texttt{Solution.lean} proves it in Lean 4.37.0 with no external library.
+The proof uses only the axioms \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}.
+Comparator accepted the statement with six kernel checkers.
+OpenAI Codex (GPT-6) and Claude (Opus 5.5) developed the construction and the Lean code at the author's request.
+No independent human review is claimed.
+
+\end{document}
